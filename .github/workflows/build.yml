@@ -1,24 +1,70 @@
-name: Unzip project
+name: Build OrderPro APK
 
 on:
+  push:
+    branches: [main, master]
   workflow_dispatch:
-
-permissions:
-  contents: write
+    inputs:
+      server_url:
+        description: "Server address (optional)"
+        required: false
+        default: ""
 
 jobs:
-  unzip:
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip and commit
+
+      - name: Find project
         run: |
-          Z=$(ls -1 *.zip | head -1)
-          [ -n "$Z" ] || { echo "Repo mein zip nahi mili"; exit 1; }
-          unzip -q -o "$Z" -x ".github/*"
-          rm -f "$Z"
-          git config user.name "github-actions"
-          git config user.email "actions@users.noreply.github.com"
-          git add -A
-          git commit -m "Unzip project"
-          git push
+          CFG=$(find . -path ./node_modules -prune -o -name capacitor.config.json -print | head -1)
+          [ -n "$CFG" ] || { echo "mobile/capacitor.config.json nahi mila"; exit 1; }
+          echo "MOBILE_DIR=$(dirname "$CFG")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Capacitor
+        working-directory: ${{ env.MOBILE_DIR }}
+        run: npm install --no-audit --no-fund
+
+      - name: Set server URL (optional)
+        working-directory: ${{ env.MOBILE_DIR }}
+        env:
+          SERVER_URL: ${{ github.event.inputs.server_url || vars.SERVER_URL }}
+        run: |
+          if [ -n "$SERVER_URL" ]; then
+            printf 'window.ORDERPRO_SERVER_URL = "%s";\n' "$SERVER_URL" > www/config.js
+          fi
+
+      - name: Create Android project
+        working-directory: ${{ env.MOBILE_DIR }}
+        run: |
+          npx cap add android
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp icons/mipmap-$d/*.png android/app/src/main/res/mipmap-$d/
+          done
+          cp MainActivity.java android/app/src/main/java/com/orderpro/app/MainActivity.java
+          npx cap sync android
+
+      - name: Build debug APK
+        working-directory: ${{ env.MOBILE_DIR }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Rename APK
+        run: cp "$MOBILE_DIR/android/app/build/outputs/apk/debug/app-debug.apk" OrderPro.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OrderPro-APK
+          path: OrderPro.apk
