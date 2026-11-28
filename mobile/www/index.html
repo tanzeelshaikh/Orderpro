@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B192C">
+<title>OrderPro</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0B192C;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#0f172a;padding:20px}
+  .card{width:100%;max-width:380px;background:#fff;border-radius:20px;padding:24px;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+  .logo{width:56px;height:56px;border-radius:16px;background:#0F172A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;margin:0 auto}
+  h1{text-align:center;font-size:20px;margin:14px 0 4px}
+  p{text-align:center;color:#64748b;font-size:14px;margin:0 0 16px;line-height:1.5}
+  input{width:100%;padding:13px 14px;font-size:16px;border:1px solid #e2e8f0;border-radius:12px;outline:none}
+  input:focus{border-color:#2563eb;box-shadow:0 0 0 3px #dbeafe}
+  button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;font-size:16px;font-weight:600;background:#2563eb;color:#fff}
+  button.ghost{background:#f1f5f9;color:#0f172a}
+  .err{color:#dc2626;font-size:13px;margin-top:8px;display:none}
+  .saved{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="logo">OP</div>
+  <h1>OrderPro</h1>
+
+  <div id="setup">
+    <p>Apne server ka address likhein (jahan OrderPro host hai).<br>Misal: <b>https://orderpro.onrender.com</b></p>
+    <input id="url" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://...">
+    <div class="err" id="err"></div>
+    <button id="save">Connect</button>
+  </div>
+
+  <div id="saved" class="saved">
+    <p id="status">Connect ho raha hai...</p>
+    <button id="open">Kholein</button>
+    <button id="change" class="ghost">Server badlein</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  var KEY = "orderpro_server_url";
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var url = "";
+  try { url = localStorage.getItem(KEY) || ""; } catch (e) {}
+  if (!url && window.ORDERPRO_SERVER_URL) url = window.ORDERPRO_SERVER_URL;
+
+  function normalize(v) {
+    v = (v || "").trim();
+    if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try { var u = new URL(v); return u.origin + u.pathname.replace(/\/+$/, ""); } catch (e) { return ""; }
+  }
+  function showSetup() {
+    $("setup").style.display = "block"; $("saved").style.display = "none";
+    $("url").value = url || "";
+  }
+  function go(target) { window.location.href = target; }
+  function showSaved() {
+    $("setup").style.display = "none"; $("saved").style.display = "block";
+    $("status").textContent = "Connect ho raha hai: " + url;
+    var done = false;
+    $("open").onclick = function () { done = true; go(url); };
+    $("change").onclick = function () { done = true; showSetup(); };
+    setTimeout(function () { if (!done) go(url); }, 800);
+  }
+
+  $("save").onclick = function () {
+    var n = normalize($("url").value);
+    if (!n) { $("err").textContent = "Sahi address likhein."; $("err").style.display = "block"; return; }
+    try { localStorage.setItem(KEY, n); } catch (e) {}
+    url = n; go(n);
+  };
+
+  if (params.get("change") === "1" || !normalize(url)) showSetup();
+  else { url = normalize(url); showSaved(); }
+})();
+</script>
+</body>
+</html>

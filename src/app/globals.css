@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  --orderpro-bg: #f8fafc;
+  --orderpro-surface: #ffffff;
+  --orderpro-navy: #0f172a;
+  --orderpro-navy-deep: #0b192c;
+  --orderpro-blue: #2563eb;
+  --orderpro-border: #e2e8f0;
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--orderpro-bg);
+    color: var(--orderpro-navy);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+/* Subtle refined scrollbars for desktop tables and sidebars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background-color: #ffffff !important;
+  }
+
+  main {
+    padding: 0 !important;
+  }
+}

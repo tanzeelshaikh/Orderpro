@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: orderpro
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run db:push && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: NODE_VERSION
+        value: 22

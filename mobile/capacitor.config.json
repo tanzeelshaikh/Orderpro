@@ -1,0 +1,11 @@
+{
+  "appId": "com.orderpro.app",
+  "appName": "OrderPro",
+  "webDir": "www",
+  "backgroundColor": "#0B192C",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  }
+}
